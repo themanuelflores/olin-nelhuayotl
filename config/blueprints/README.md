@@ -2,6 +2,8 @@
 
 This directory contains the **Core Infrastructure RBAC Blueprints** (`core/`) implementing Olin Nelhuayotl's 3-tier identity hierarchy:
 
+![Olin Nelhuayotl 3-Tier Authentik RBAC Hierarchy](../../docs/diagrams/rbac-hierarchy.svg)
+
 1. **Tier 1 — Functional Personas (`01_roles.yaml`):**
    * `role:platform-admin` — Superuser across all nodes, GPU locks, and secrets.
    * `role:studio-member` — **Read-only collaborator** (wiki/docs read, Grafana viewer, S3 archive read-only, standard rate-limited LLM).

@@ -1,0 +1,41 @@
+# Olin Nelhuayotl — Distributed Worker & Celery Execution Contract
+direction: down
+
+platform: "Olin Nelhuayotl Platform Execution Contract" {
+  broker: "Redis Broker\n(Olin Yacantli)" {shape: queue}
+  s3: "TrueNAS MinIO S3\nZero-Payload Artifact Store\n(s3://olin-simulations/{run_id}/...)" {shape: cylinder}
+
+  queues: "Capability-Based Queues (Zero OS Coupling)" {
+    q_high: "queue:accelerator-high\n(Tier 1 RTX · Preemptible)"
+    q_std: "queue:accelerator-standard\n(Tier 2 Standard GPU)"
+    q_cpu: "queue:cpu-batch\n(Heterogeneous CPU Fan-Out)"
+    q_agent: "queue:agentic\n(LLM & API Tooling)"
+  }
+
+  resilience: "Mandatory Resilience & Telemetry" {
+    acks: "task_acks_late = True\ntask_reject_on_worker_lost = True\nworker_prefetch_multiplier = 1"
+    otel: "Prometheus Multiprocess (:8000)\nOpenTelemetry run_id -> Tempo/Loki"
+  }
+
+  broker -> queues
+}
+
+workers: "Downstream Domain Workers (e.g. Deuchainn Lorategia)" {
+  w_erosion: "worker-erosion\n(Badlands MPI)"
+  w_climate: "worker-climate\n(ExoPlaSim)"
+  w_tectonics: "worker-tectonics\n(PyGPlates)"
+  w_interp: "worker-interpolation\n(SciPy TIN-to-Grid)"
+  w_jak: "worker-jakintsua\n(LangGraph AI Agent)"
+}
+
+platform.queues.q_high <-> workers.w_erosion
+platform.queues.q_high <-> workers.w_climate
+platform.queues.q_std <-> workers.w_tectonics
+platform.queues.q_std <-> workers.w_interp
+platform.queues.q_agent <-> workers.w_jak
+
+workers.w_erosion -> platform.s3: "read/write NetCDF URIs"
+workers.w_climate -> platform.s3: "read/write NetCDF URIs"
+workers.w_tectonics -> platform.s3: "read/write NetCDF URIs"
+workers.w_interp -> platform.s3: "read/write NetCDF URIs"
+platform.resilience -> workers: "enforced via olin_worker_base.py" {style.stroke-dash: 4}

@@ -1,0 +1,41 @@
+# Olin Nelhuayotl — Master Network & Hardware Topology
+direction: down
+
+control_plane: "Tier 3: Control Plane — Olin Yacantli (ARM64 / RPi 5)" {
+  broker: "Message Broker\n(Redis)" {shape: queue}
+  secrets: "Secrets Daemon\n(1Password Connect)" {shape: hexagon}
+  auth: "Identity & RBAC\n(Authentik Blueprints)" {shape: rectangle}
+  obs: "Telemetry & Tracing\n(Prometheus · Tempo · Loki)" {shape: rectangle}
+}
+
+archive: "Tier 4: Archive Node — Olin Caxitl (TrueNAS SCALE)" {
+  zfs: "3-Tier ZFS Pool (tank/)\npersistent · reproducible · volatile" {shape: cylinder}
+  s3: "MinIO S3 + State Backend\n(olin-terraform-state · simulations)" {shape: cylinder}
+  shares: "Network Shares\n(NFS / SMB / iSCSI)" {shape: rectangle}
+  runner: "Dockhand / Runner\n(op-injected engine)" {shape: rectangle}
+}
+
+high_compute: "Tier 1: AI & High Compute — Olin Tlanextli (Windows 11 / WSL2)" {
+  watcher: "Host Preemption Watcher\n(auto_game_mode_watcher.ps1)" {shape: diamond}
+  gpu: "Modern NVIDIA RTX (Ada Lovelace)\n16 GB VRAM · Tensor Cores" {shape: rectangle}
+  workloads: "LLM & Heavy Physics\n(Ollama · Badlands · ExoPlaSim)" {shape: rectangle}
+
+  watcher -> workloads: "game-on / game-off\n100% VRAM release" {style.stroke-dash: 3}
+  gpu -> workloads: "CUDA passthrough"
+}
+
+std_compute: "Tier 2: Standard Compute — Olin Chicahualiztli (Ubuntu x86_64)" {
+  gpu: "Standard NVIDIA GPU (Pascal)\n11 GB VRAM · FP32 CUDA" {shape: rectangle}
+  workloads: "Numerical & Batch Workers\n(Tectonics · Interpolation · SearxNG)" {shape: rectangle}
+
+  gpu -> workloads: "NVIDIA Container Toolkit"
+}
+
+control_plane.secrets -> archive.runner: "op:// injection / ESO" {style.stroke-dash: 4}
+control_plane.broker <-> high_compute.workloads: "queue:accelerator-high\n(late-ack resilient)"
+control_plane.broker <-> std_compute.workloads: "queue:accelerator-standard\n& queue:cpu-batch"
+high_compute.workloads -> archive.s3: "s3:// artifact URIs"
+std_compute.workloads -> archive.s3: "s3:// artifact URIs"
+std_compute.workloads -> archive.shares: "NFSv4 mount"
+high_compute.workloads -> control_plane.obs: "OTLP traces & metrics" {style.stroke-dash: 3}
+std_compute.workloads -> control_plane.obs: "OTLP traces & metrics" {style.stroke-dash: 3}

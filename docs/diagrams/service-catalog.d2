@@ -1,0 +1,34 @@
+# Olin Nelhuayotl — Optional Hobbyist & Indie Studio Service Catalog
+direction: down
+
+ingress: "1. Edge & DNS Layer (Olin Yacantli · Always-On)" {
+  pihole: "Pi-hole\nLocal *.olin.lan DNS"
+  npm: "Nginx Proxy Manager\nSSL Termination & Routing"
+  pihole -> npm: "resolves internal FQDNs"
+}
+
+knowledge: "2. Knowledge & Cognitive Layer (Second Brain)" {
+  mws: "MultiWikiServer (TiddlyWiki)\nNon-Linear Knowledge Graph\n(tank/persistent/docs)"
+  searxng: "SearxNG Meta-Search\nPrivate LLM Grounding"
+  jupyter: "JupyterLab / Pangeo\nInteractive Math & Terrain"
+}
+
+ai: "3. AI Gateway Layer (Olin Tlanextli · RTX 4080)" {
+  ollama_gw: "Ollama + Attach Gateway\nLocal Inference & Jakintsua Routing\n(tank/reproducible/models_llm)"
+}
+
+hardware: "4. Physical & Ambient Telemetry (Windows Host)" {
+  rgb: "Remote RGB Light Controller\nIdle: Green · Inference: Blue\nPreempted: Amber · Alert: Red"
+}
+
+studio: "5. Indie Studio Pipeline (Olin Caxitl · TrueNAS)" {
+  forgejo: "Forgejo + Git LFS\nLocal 3D Binary Assets"
+  ddc: "Shared Engine Cache\nUnreal DDC / Godot S3"
+  uptime: "Uptime Kuma\nSingle-Pane Cluster Health"
+}
+
+ingress.npm -> knowledge
+ingress.npm -> ai
+ingress.npm -> studio
+ai.ollama_gw -> hardware.rgb: "status webhooks" {style.stroke-dash: 3}
+knowledge.searxng -> ai.ollama_gw: "search grounding" {style.stroke-dash: 3}

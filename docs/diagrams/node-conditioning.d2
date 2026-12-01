@@ -1,0 +1,37 @@
+# Olin Nelhuayotl — Node Conditioning Playbooks
+direction: right
+
+yacantli: "Olin Yacantli (RPi 5 / ARM64)" {
+  y1: "PCIe Gen 3 NVMe Boot Tuning"
+  y2: "Kernel Memory Cgroups (cmdline.txt)"
+  y3: "Static IP & /opt/1password (0700)"
+}
+
+tlanextli: "Olin Tlanextli (Windows 11 / WSL2)" {
+  t1: "Bounded .wslconfig (CPU / RAM / Swap)"
+  t2: "NVIDIA Host Drivers + WSL2 CUDA"
+  t3: "Task Scheduler Game Watcher + Shell Controls"
+}
+
+chicahualiztli: "Olin Chicahualiztli (Ubuntu x86_64)" {
+  c1: "Headless NVIDIA Driver + Container Toolkit"
+  c2: "Non-Blocking TrueNAS NFSv4 (/etc/fstab)"
+  c3: "Docker / k3s Agent Join"
+}
+
+caxitl: "Olin Caxitl (TrueNAS SCALE)" {
+  s1: "3-Tier ZFS Pool (persistent · reproducible · volatile)"
+  s2: "MinIO S3 Buckets (state · simulations · cache)"
+  s3: "1Password op CLI Binary Staging"
+}
+
+handshake: "Universal 3-Point Cluster Handshake" {
+  h1: "1. Nahuatl Hostname & Local *.olin.lan DNS"
+  h2: "2. Passwordless Admin SSH Public Key Trust"
+  h3: "3. HTTP 200 Probe to 1Password Connect (:8080)"
+}
+
+yacantli -> handshake
+tlanextli -> handshake
+chicahualiztli -> handshake
+caxitl -> handshake

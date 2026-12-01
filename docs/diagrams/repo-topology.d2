@@ -1,0 +1,22 @@
+# Olin Nelhuayotl — Public Framework vs. Private State Repositories
+direction: right
+
+public_repo: "PUBLIC REPO: olin-nelhuayotl" {
+  modules: "modules/\nReusable OpenTofu Modules"
+  platforms: "platforms/\nWSL Watcher & Conditioning Scripts"
+  blueprints: "config/blueprints/core/\nCore RBAC Personas & Capabilities"
+  docs: "docs/ & examples/\nADRs · Runbooks · Sanitized Examples"
+}
+
+private_repos: "PRIVATE REPOSITORIES" {
+  live: "olin-live (Private Control Repo)\n• Real Terragrunt live/ tree\n• LAN IPs, subnets, domains\n• 1Password vault bindings\n• Private workload blueprints"
+  deuchainn: "deuchainn-lorategia (Private)\n• Exoplanet simulation workers\n• Badlands / ExoPlaSim / PyGPlates"
+  eolas: "eolas-tiddlywiki-nodejs (Private)\n• MultiWikiServer personal notes\n• Long-term planning & research"
+  studio: "future-game-studio (Private)\n• Unreal / Godot projects\n• Proprietary 3D assets & code"
+}
+
+private_repos.live -> public_repo.modules: "imports pinned Git tags"
+private_repos.live -> public_repo.blueprints: "layers with private ACLs"
+private_repos.live -> private_repos.eolas: "mounts tank/persistent/docs"
+private_repos.deuchainn -> private_repos.live: "consumes OLIN_* contract" {style.stroke-dash: 3}
+private_repos.studio -> private_repos.live: "consumes OLIN_* contract" {style.stroke-dash: 3}

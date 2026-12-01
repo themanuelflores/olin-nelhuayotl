@@ -2,6 +2,8 @@
 
 This standard defines the execution interface between **Olin Nelhuayotl** (the hardware topology, Redis broker, MinIO S3 store, and observability plane) and downstream distributed workloads (such as `deuchainn-lorategia` geoscience pipelines, AI agent swarms, or game asset bake workers).
 
+![Olin Nelhuayotl Distributed Worker Execution Contract](../diagrams/worker-execution-contract.svg)
+
 ---
 
 ## 1. Capability-Based Queue Hierarchy

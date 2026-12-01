@@ -1,0 +1,31 @@
+# Olin Nelhuayotl — Orchestration & IaC Abstraction
+direction: right
+
+spec: "Topology Specification" {
+  nodes: "Node Taxonomy\n(Hardware · Accelerators · Roles)"
+  rbac: "Identity & RBAC\n(Authentik Blueprints)"
+  secrets: "Secrets Contract\n(1Password Connect)"
+}
+
+iac: "Modular IaC Layer (Terragrunt + OpenTofu)" {
+  root: "Root terragrunt.hcl\nterraform_binary = \"tofu\""
+  state: "Local Remote State\n(TrueNAS MinIO S3)" {shape: cylinder}
+  modules: "Public Reusable Modules\n(olin-nelhuayotl/modules/)"
+  live: "Private Live State\n(olin-live/live/)"
+
+  root -> state: "isolated .tfstate\nper node & service"
+  live -> modules: "imports pinned tags"
+}
+
+engines: "Interchangeable Orchestrator Targets" {
+  compose: "Tier 1: Current Reference Model\nDockhand + Docker Compose" {
+    desc: "Lightweight · Direct op run\nNative TrueNAS 24.10+ & WSL2"
+  }
+  k8s: "Tier 2: Future Production Target\nKubernetes / k3s" {
+    desc: "NVIDIA Device Plugin\nExternal Secrets Operator (ESO)\nNode Labels & Preemption Taints"
+  }
+}
+
+spec -> iac: "codified as"
+iac -> engines.compose: "provisions"
+iac -> engines.k8s: "provisions"

@@ -32,39 +32,9 @@ It separates physical hardware capability provision from application workload ex
 
 ## Architecture Overview
 
-```mermaid
-graph TD
-    subgraph Control["Control Plane — Olin Yacantli (ARM64 / RPi 5)"]
-        Broker["Redis Broker"]
-        Secrets["1Password Connect"]
-        Auth["Authentik RBAC"]
-        Obs["Prometheus · Tempo · Loki"]
-    end
+![Olin Nelhuayotl Network Topology](docs/diagrams/network-topology.svg)
 
-    subgraph Archive["Archive Node — Olin Caxitl (TrueNAS SCALE / ZFS)"]
-        ZFS["3-Tier ZFS Pool<br/>persistent · reproducible · volatile"]
-        S3["MinIO S3 + OpenTofu State"]
-        Dockhand["Dockhand / Runner"]
-    end
-
-    subgraph HighCompute["Tier 1 Compute — Olin Tlanextli (Windows 11 / WSL2)"]
-        Watcher["Host Game Preemption Watcher"]
-        RTX["Modern RTX GPU (CUDA / Tensor Cores)"]
-        LLM["LLMs · Heavy Physics · Preemptible Workers"]
-    end
-
-    subgraph StdCompute["Tier 2 Compute — Olin Chicahualiztli (Linux x86_64)"]
-        GPU["Standard GPU (FP32 CUDA / CPU)"]
-        Batch["Numerical · Raster · Search Workers"]
-    end
-
-    Secrets -.->|op:// or ESO| Dockhand
-    Broker <==>|Capability Queues| LLM
-    Broker <==>|Capability Queues| Batch
-    LLM -->|s3:// URIs| S3
-    Batch -->|s3:// URIs| S3
-    Watcher -->|100% VRAM Release| LLM
-```
+*Diagram authored in [D2](https://d2lang.com/) ([`docs/diagrams/network-topology.d2`](docs/diagrams/network-topology.d2)) and pre-rendered to adaptive light/dark SVG via [`./scripts/render-diagrams.sh`](scripts/render-diagrams.sh). See [`docs/diagrams/README.md`](docs/diagrams/README.md) for all architecture diagrams.*
 
 ---
 
@@ -90,8 +60,11 @@ olin-nelhuayotl/
 │   └── truenas/                    # 3-tier ZFS dataset verification, op CLI, MinIO buckets
 ├── examples/
 │   └── olin-live/                  # Sanitized example of a private control repository
+├── scripts/
+│   └── render-diagrams.sh          # Compiles D2 (.d2) diagrams to adaptive light/dark SVGs
 └── docs/
     ├── ADRs/                       # Architecture Decision Records
+    ├── diagrams/                   # D2 diagram sources (.d2) and compiled vector SVGs (.svg)
     ├── standards/                  # Node capability taxonomy & Celery worker contract
     └── runbooks/                   # Node conditioning checklists & disaster recovery
 ```

@@ -2,6 +2,8 @@
 
 Every physical or virtual machine must pass the **Universal 3-Point Cluster Handshake** and its archetype-specific verification checks before taking its place in **Olin Nelhuayotl**.
 
+![Olin Nelhuayotl Node Conditioning Playbooks](../diagrams/node-conditioning.svg)
+
 ---
 
 ## The Universal 3-Point Cluster Handshake

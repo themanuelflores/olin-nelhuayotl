@@ -1,0 +1,42 @@
+# Olin Nelhuayotl — First-Principles 3-Tier Authentik RBAC Hierarchy
+direction: right
+
+personas: "Tier 1: Functional Personas\n(Assigned to Accounts)" {
+  admin: "role:platform-admin\n(Primary Operator · Superuser)"
+  member: "role:studio-member\n(Read-Only Collaborator)"
+  agent: "service:autonomous-agent\n(Machine Identities · API Tokens)"
+  guest: "role:guest-viewer\n(Sandboxed Guest)"
+}
+
+capabilities: "Tier 2: Hardware Capabilities\n(Matched to Node Taxonomy)" {
+  cap_high: "cap:accelerator-high\n(RTX Tensor Cores · GPU Lock)"
+  cap_std: "cap:accelerator-standard\n(Standard GPU · Batch Compute)"
+  cap_rw: "cap:archive-storage-rw\n(TrueNAS ZFS / MinIO Read-Write)"
+  cap_ro: "cap:archive-storage-ro\n(TrueNAS ZFS / MinIO Read-Only)"
+}
+
+scopes: "Tier 3: Service & API Scopes\n(Enforced by Gateways)" {
+  llm_prio: "scope:llm:priority"
+  llm_std: "scope:llm:standard"
+  know_rw: "scope:knowledge:write"
+  know_ro: "scope:knowledge:read"
+  ambient: "scope:hardware:ambient-control"
+}
+
+personas.admin -> capabilities.cap_high
+personas.admin -> capabilities.cap_std
+personas.admin -> capabilities.cap_rw
+personas.admin -> scopes.llm_prio
+personas.admin -> scopes.know_rw
+personas.admin -> scopes.ambient
+
+personas.member -> capabilities.cap_ro: "read-only"
+personas.member -> scopes.know_ro: "read-only"
+personas.member -> scopes.llm_std: "rate-limited"
+
+personas.agent -> capabilities.cap_high
+personas.agent -> scopes.llm_std
+personas.agent -> scopes.know_rw
+personas.agent -> scopes.ambient
+
+personas.guest -> scopes.know_ro: "read-only"
