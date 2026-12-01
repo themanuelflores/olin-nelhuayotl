@@ -8,11 +8,13 @@ Every physical or virtual machine must pass the **Universal 3-Point Cluster Hand
 
 ## The Universal 3-Point Cluster Handshake
 
+> **Physical Hostnames Stay Untouched:** You do **not** need to rename your existing machines to `olin-*`. The Nahuatl names (`Olin Yacantli`, `Olin Caxitl`, `Olin Tlanextli`, `Olin Chicahualiztli`) are **logical cluster roles** mapped via local DNS aliases (Pi-hole CNAME / A records) or directly in your private `olin-live` Terragrunt inputs (`hostname = "<existing-host-or-ip>"`).
+
 | # | Check | Verification Command | Pass Criteria |
 |---|---|---|---|
-| **1** | **Identity & Local DNS Resolution** | `hostname && getent hosts olin-yacantli.lan olin-caxitl.lan` | Hostname matches `olin-<name>`; control plane and archive nodes resolve via Pi-hole/router static DHCP. |
-| **2** | **SSH Public Key Trust** | `ssh -o BatchMode=yes olin-yacantli.lan true` | Passwordless SSH succeeds using the shared administrative key in `~/.ssh/authorized_keys`. |
-| **3** | **1Password Secrets Reachability** | `curl -fsS http://olin-yacantli.lan:8080/v1/health` | Returns HTTP `200` from the 1Password Connect API running on `Olin Yacantli`. |
+| **1** | **Stable LAN Reachability & Role Mapping** | `getent hosts ${OLIN_CONTROL_PLANE_HOST} ${OLIN_ARCHIVE_HOST}` | Machine has a static DHCP lease/IP and resolves the control plane and archive nodes (via existing hostnames, static IPs, or optional Pi-hole `olin-*.lan` CNAME aliases). |
+| **2** | **SSH Public Key Trust** | `ssh -o BatchMode=yes ${OLIN_CONTROL_PLANE_HOST} true` | Passwordless SSH succeeds using the shared administrative key in `~/.ssh/authorized_keys`. |
+| **3** | **1Password Secrets Reachability** | `curl -fsS http://${OLIN_CONTROL_PLANE_HOST}:8080/v1/health` | Returns HTTP `200` from the 1Password Connect API running on `Olin Yacantli`. |
 
 ---
 

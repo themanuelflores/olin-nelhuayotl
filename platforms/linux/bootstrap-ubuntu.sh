@@ -5,14 +5,15 @@
 # Conditions a headless Ubuntu Linux (22.04/24.04 LTS) x86_64 machine with an
 # NVIDIA GPU (e.g., GTX 1080 Ti / Pascal or standard CUDA card) to serve as a
 # Tier 2 Standard Compute Node:
-#   1. Sets hostname (default: olin-chicahualiztli)
+#   1. Optionally sets OS hostname ONLY if --hostname is explicitly provided
+#      (by default, preserves the machine's existing physical hostname)
 #   2. Installs headless NVIDIA server drivers & NVIDIA Container Toolkit
 #   3. Configures Docker runtime for --gpus all passthrough
 #   4. Adds a non-blocking TrueNAS SCALE NFS mount entry to /etc/fstab
 #
 # Usage:
 #   sudo ./platforms/linux/bootstrap-ubuntu.sh \
-#     [--hostname olin-chicahualiztli] \
+#     [--hostname <optional-name>] \
 #     [--nvidia-branch 535] \
 #     [--nfs-server olin-caxitl.lan] \
 #     [--nfs-export /mnt/tank/reproducible] \
@@ -22,7 +23,7 @@
 
 set -euo pipefail
 
-NODE_HOSTNAME="olin-chicahualiztli"
+NODE_HOSTNAME=""
 NVIDIA_BRANCH="535"
 NFS_SERVER="${OLIN_ARCHIVE_HOST:-olin-caxitl.lan}"
 NFS_EXPORT="/mnt/tank/reproducible"
@@ -54,7 +55,7 @@ run_cmd() {
 
 echo "========================================================"
 echo " Olin Nelhuayotl - Linux Compute Conditioning"
-echo " Hostname: $NODE_HOSTNAME | Driver: nvidia-$NVIDIA_BRANCH"
+echo " Hostname: ${NODE_HOSTNAME:-$(hostname) (unchanged)} | Driver: nvidia-$NVIDIA_BRANCH"
 echo " NFS: ${NFS_SERVER}:${NFS_EXPORT} -> ${NFS_MOUNT}"
 echo "========================================================"
 
@@ -63,10 +64,12 @@ if [ "$DRY_RUN" = false ] && [ "$(id -u)" -ne 0 ]; then
     exit 1
 fi
 
-# 1. Hostname
-if command -v hostnamectl >/dev/null 2>&1; then
+# 1. Optional Hostname Override (disabled by default to preserve existing OS hostname)
+if [ -n "$NODE_HOSTNAME" ] && command -v hostnamectl >/dev/null 2>&1; then
     echo "[1/4] Setting hostname to '$NODE_HOSTNAME'..."
     run_cmd hostnamectl set-hostname "$NODE_HOSTNAME"
+else
+    echo "[1/4] Preserving existing physical hostname '$(hostname)' (map role alias via DNS / olin-live)."
 fi
 
 # 2. Base Packages & Headless NVIDIA Driver

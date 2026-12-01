@@ -4,19 +4,20 @@
 # ==============================================================================
 # Conditions a Raspberry Pi 5 (64-bit Raspberry Pi OS Lite or Ubuntu Server ARM64)
 # to serve as the always-on Tier 3 Control Plane:
-#   1. Sets hostname (default: olin-yacantli)
+#   1. Optionally sets OS hostname ONLY if --hostname is explicitly provided
+#      (by default, preserves the machine's existing physical hostname)
 #   2. Enables PCIe Gen 3 for NVMe boot/storage speedups (if Pi firmware present)
 #   3. Enables memory cgroups in kernel cmdline for Docker/k3s metrics & limits
 #   4. Tunes vm.swappiness=10 to minimize NVMe/microSD wear
 #   5. Prepares /opt/1password (chmod 700) and /opt/olin/blueprints/{core,workloads}
 #
 # Usage:
-#   sudo ./platforms/rpi5/bootstrap-rpi5.sh [--hostname olin-yacantli] [--dry-run]
+#   sudo ./platforms/rpi5/bootstrap-rpi5.sh [--hostname <optional-name>] [--dry-run]
 # ==============================================================================
 
 set -euo pipefail
 
-NODE_HOSTNAME="olin-yacantli"
+NODE_HOSTNAME=""
 DRY_RUN=false
 
 while [ $# -gt 0 ]; do
@@ -47,7 +48,7 @@ run_cmd() {
 
 echo "========================================================"
 echo " Olin Nelhuayotl - ARM64 Control Plane Conditioning"
-echo " Target Hostname: $NODE_HOSTNAME | Dry-run: $DRY_RUN"
+echo " Hostname: ${NODE_HOSTNAME:-$(hostname) (unchanged)} | Dry-run: $DRY_RUN"
 echo "========================================================"
 
 if [ "$DRY_RUN" = false ] && [ "$(id -u)" -ne 0 ]; then
@@ -61,12 +62,12 @@ if [ "$ARCH" != "aarch64" ] && [ "$ARCH" != "arm64" ]; then
     echo "Notice: Detected architecture '$ARCH' (expected aarch64/arm64 for Raspberry Pi 5)."
 fi
 
-# 2. Set Hostname
-if command -v hostnamectl >/dev/null 2>&1; then
+# 2. Optional Hostname Override (disabled by default to preserve existing OS hostname)
+if [ -n "$NODE_HOSTNAME" ] && command -v hostnamectl >/dev/null 2>&1; then
     echo "[1/5] Setting hostname to '$NODE_HOSTNAME'..."
     run_cmd hostnamectl set-hostname "$NODE_HOSTNAME"
 else
-    echo "[1/5] hostnamectl unavailable; skipping hostname change."
+    echo "[1/5] Preserving existing physical hostname '$(hostname)' (map role alias via DNS / olin-live)."
 fi
 
 # 3. PCIe Gen 3 NVMe Tuning (Raspberry Pi firmware)

@@ -17,7 +17,9 @@ As workloads diversified (geoscience simulations, local LLMs, non-linear knowled
    * **Olin Chicahualiztli** (*Strength / Vigor*): Tier 2 Standard Compute (legacy/general CUDA or CPU batch workers).
    * **Olin Yacantli** (*Vanguard / Guide*): Tier 3 Control Plane & Core State (low-power always-on ARM64 node hosting broker, identity, secrets, and telemetry).
    * **Olin Caxitl** (*Vessel / Receptacle*): Tier 4 Storage Archive (TrueNAS SCALE ZFS storage appliance and S3 object backend).
-3. **Decouple scheduling from hostnames:** Workloads schedule against capability labels and capability queues (`queue:accelerator-high`, `cap:accelerator-high`), never OS names.
+3. **Decouple scheduling and logical roles from physical OS hostnames:**
+   * Workloads schedule against capability labels and capability queues (`queue:accelerator-high`, `cap:accelerator-high`), never OS names.
+   * **Physical OS hostnames remain untouched.** The Nahuatl `Olin *` names are **logical role aliases** bound via Pi-hole local DNS (`CNAME`/A records) or private `olin-live` Terragrunt inputs (`hostname = "<your-existing-machine>"`). Swapping which physical hardware fills a role requires updating a single DNS record or variable—never renaming host operating systems.
 
 ## Consequences
 

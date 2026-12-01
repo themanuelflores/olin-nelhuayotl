@@ -21,8 +21,8 @@ cd ~/git/olin-nelhuayotl
 # Preview changes safely first
 ./platforms/rpi5/bootstrap-rpi5.sh --dry-run
 
-# Apply conditioning
-sudo ./platforms/rpi5/bootstrap-rpi5.sh --hostname olin-yacantli
+# Apply conditioning (preserves your existing physical OS hostname by default)
+sudo ./platforms/rpi5/bootstrap-rpi5.sh
 sudo reboot
 ```
 
