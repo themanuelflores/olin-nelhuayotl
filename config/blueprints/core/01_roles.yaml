@@ -1,0 +1,74 @@
+# yaml-language-server: $schema=https://goauthentik.io/blueprints/schema.json
+version: 1
+metadata:
+  name: Olin Nelhuayotl - Core Tier 1 Personas & Admin Roles
+entries:
+  # ============================================================================
+  # Tier 1: Functional Personas (Assign ONE persona per human or machine account)
+  # ============================================================================
+
+  # Primary platform owner/operator: full unconstrained access across all nodes
+  - model: authentik_core.group
+    identifiers:
+      name: role:platform-admin
+    attrs:
+      is_superuser: true
+      attributes:
+        olin_tier: persona
+        olin_access_level: admin
+        description: "Full platform superuser across all Olin Nelhuayotl nodes, GPU locks, and secrets."
+
+  # Studio collaborator: strictly READ-ONLY persona
+  # Grants: MWS/docs read, Grafana viewer, S3 archive read-only, rate-limited standard LLM
+  - model: authentik_core.group
+    identifiers:
+      name: role:studio-member
+    attrs:
+      is_superuser: false
+      attributes:
+        olin_tier: persona
+        olin_access_level: read-only
+        description: "Read-only studio collaborator persona (docs, telemetry views, S3 read, standard LLM)."
+
+  # Machine identity for Celery workers, LangGraph/Jakintsua agents, and IDE tools
+  - model: authentik_core.group
+    identifiers:
+      name: service:autonomous-agent
+    attrs:
+      is_superuser: false
+      attributes:
+        olin_tier: persona
+        olin_access_level: service-account
+        description: "Machine identity for autonomous agents and background pipeline workers."
+
+  # Ephemeral demo / external visitor persona
+  - model: authentik_core.group
+    identifiers:
+      name: role:guest-viewer
+    attrs:
+      is_superuser: false
+      attributes:
+        olin_tier: persona
+        olin_access_level: guest
+        description: "Sandboxed guest viewer with minimal read-only wiki and guest LLM access."
+
+  # ============================================================================
+  # Authentik RBAC Delegated Administrative Roles
+  # ============================================================================
+  - model: authentik_rbac.role
+    identifiers:
+      name: Olin Platform Administrator
+    attrs:
+      groups:
+        - !Find [authentik_core.group, [name, "role:platform-admin"]]
+      permissions:
+        - authentik_core.add_user
+        - authentik_core.change_user
+        - authentik_core.delete_user
+        - authentik_core.view_user
+        - authentik_core.view_group
+        - authentik_core.add_application
+        - authentik_core.change_application
+        - authentik_core.delete_application
+        - authentik_core.view_application
+        - authentik_events.view_event

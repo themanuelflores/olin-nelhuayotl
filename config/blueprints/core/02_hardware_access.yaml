@@ -1,0 +1,206 @@
+# yaml-language-server: $schema=https://goauthentik.io/blueprints/schema.json
+version: 1
+metadata:
+  name: Olin Nelhuayotl - Core Tier 2 Capabilities, Tier 3 Scopes & Policies
+entries:
+  # ============================================================================
+  # Tier 2: Hardware Capabilities (Aligned with Olin Node Capability Taxonomy)
+  # ============================================================================
+  - model: authentik_core.group
+    identifiers:
+      name: cap:accelerator-high
+    attrs:
+      is_superuser: false
+      attributes:
+        olin_tier: capability
+        description: "Compute scheduling and GPU lock privileges on Tier 1 modern RTX nodes (Olin Tlanextli)."
+
+  - model: authentik_core.group
+    identifiers:
+      name: cap:accelerator-standard
+    attrs:
+      is_superuser: false
+      attributes:
+        olin_tier: capability
+        description: "Compute scheduling on Tier 2 general CUDA/CPU nodes (Olin Chicahualiztli)."
+
+  - model: authentik_core.group
+    identifiers:
+      name: cap:archive-storage-rw
+    attrs:
+      is_superuser: false
+      attributes:
+        olin_tier: capability
+        description: "Read/write access to TrueNAS SCALE ZFS shares and MinIO S3 buckets (Olin Caxitl)."
+
+  - model: authentik_core.group
+    identifiers:
+      name: cap:archive-storage-ro
+    attrs:
+      is_superuser: false
+      attributes:
+        olin_tier: capability
+        description: "Read-only download access to TrueNAS SCALE ZFS archives and MinIO S3 datasets."
+
+  # ============================================================================
+  # Tier 3: Service & API Scopes (Enforced by Gateways)
+  # ============================================================================
+  - model: authentik_core.group
+    identifiers:
+      name: scope:llm:priority
+    attrs:
+      is_superuser: false
+      attributes:
+        olin_tier: scope
+
+  - model: authentik_core.group
+    identifiers:
+      name: scope:llm:standard
+    attrs:
+      is_superuser: false
+      attributes:
+        olin_tier: scope
+
+  - model: authentik_core.group
+    identifiers:
+      name: scope:llm:guest
+    attrs:
+      is_superuser: false
+      attributes:
+        olin_tier: scope
+
+  - model: authentik_core.group
+    identifiers:
+      name: scope:knowledge:read
+    attrs:
+      is_superuser: false
+      attributes:
+        olin_tier: scope
+
+  - model: authentik_core.group
+    identifiers:
+      name: scope:knowledge:write
+    attrs:
+      is_superuser: false
+      attributes:
+        olin_tier: scope
+
+  - model: authentik_core.group
+    identifiers:
+      name: scope:hardware:ambient-control
+    attrs:
+      is_superuser: false
+      attributes:
+        olin_tier: scope
+
+  # ============================================================================
+  # Expression Policies (ACLs Evaluated by Authentik & Reverse Proxies)
+  # ============================================================================
+  - model: authentik_policies_expression.expressionpolicy
+    identifiers:
+      name: policy-platform-admin
+    attrs:
+      expression: |
+        return ak_is_group_member(request.user, name='role:platform-admin')
+
+  - model: authentik_policies_expression.expressionpolicy
+    identifiers:
+      name: policy-accelerator-high-access
+    attrs:
+      expression: |
+        return (
+            ak_is_group_member(request.user, name='role:platform-admin')
+            or ak_is_group_member(request.user, name='cap:accelerator-high')
+        )
+
+  - model: authentik_policies_expression.expressionpolicy
+    identifiers:
+      name: policy-accelerator-standard-access
+    attrs:
+      expression: |
+        return (
+            ak_is_group_member(request.user, name='role:platform-admin')
+            or ak_is_group_member(request.user, name='cap:accelerator-standard')
+            or ak_is_group_member(request.user, name='cap:accelerator-high')
+        )
+
+  - model: authentik_policies_expression.expressionpolicy
+    identifiers:
+      name: policy-archive-storage-rw
+    attrs:
+      expression: |
+        return (
+            ak_is_group_member(request.user, name='role:platform-admin')
+            or ak_is_group_member(request.user, name='cap:archive-storage-rw')
+        )
+
+  - model: authentik_policies_expression.expressionpolicy
+    identifiers:
+      name: policy-archive-storage-ro
+    attrs:
+      expression: |
+        return (
+            ak_is_group_member(request.user, name='role:platform-admin')
+            or ak_is_group_member(request.user, name='role:studio-member')
+            or ak_is_group_member(request.user, name='cap:archive-storage-rw')
+            or ak_is_group_member(request.user, name='cap:archive-storage-ro')
+        )
+
+  - model: authentik_policies_expression.expressionpolicy
+    identifiers:
+      name: policy-grafana-view
+    attrs:
+      expression: |
+        return (
+            ak_is_group_member(request.user, name='role:platform-admin')
+            or ak_is_group_member(request.user, name='role:studio-member')
+        )
+
+  - model: authentik_policies_expression.expressionpolicy
+    identifiers:
+      name: policy-knowledge-read
+    attrs:
+      expression: |
+        return (
+            ak_is_group_member(request.user, name='role:platform-admin')
+            or ak_is_group_member(request.user, name='role:studio-member')
+            or ak_is_group_member(request.user, name='service:autonomous-agent')
+            or ak_is_group_member(request.user, name='role:guest-viewer')
+            or ak_is_group_member(request.user, name='scope:knowledge:read')
+            or ak_is_group_member(request.user, name='scope:knowledge:write')
+        )
+
+  - model: authentik_policies_expression.expressionpolicy
+    identifiers:
+      name: policy-knowledge-write
+    attrs:
+      expression: |
+        return (
+            ak_is_group_member(request.user, name='role:platform-admin')
+            or ak_is_group_member(request.user, name='service:autonomous-agent')
+            or ak_is_group_member(request.user, name='scope:knowledge:write')
+        )
+
+  - model: authentik_policies_expression.expressionpolicy
+    identifiers:
+      name: policy-llm-standard
+    attrs:
+      expression: |
+        return (
+            ak_is_group_member(request.user, name='role:platform-admin')
+            or ak_is_group_member(request.user, name='role:studio-member')
+            or ak_is_group_member(request.user, name='service:autonomous-agent')
+            or ak_is_group_member(request.user, name='scope:llm:priority')
+            or ak_is_group_member(request.user, name='scope:llm:standard')
+        )
+
+  - model: authentik_policies_expression.expressionpolicy
+    identifiers:
+      name: policy-ambient-hardware-control
+    attrs:
+      expression: |
+        return (
+            ak_is_group_member(request.user, name='role:platform-admin')
+            or ak_is_group_member(request.user, name='service:autonomous-agent')
+            or ak_is_group_member(request.user, name='scope:hardware:ambient-control')
+        )

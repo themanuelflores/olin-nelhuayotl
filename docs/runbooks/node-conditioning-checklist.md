@@ -1,0 +1,39 @@
+# Node Conditioning Checklist & Universal Cluster Handshake
+
+Every physical or virtual machine must pass the **Universal 3-Point Cluster Handshake** and its archetype-specific verification checks before taking its place in **Olin Nelhuayotl**.
+
+---
+
+## The Universal 3-Point Cluster Handshake
+
+| # | Check | Verification Command | Pass Criteria |
+|---|---|---|---|
+| **1** | **Identity & Local DNS Resolution** | `hostname && getent hosts olin-yacantli.lan olin-caxitl.lan` | Hostname matches `olin-<name>`; control plane and archive nodes resolve via Pi-hole/router static DHCP. |
+| **2** | **SSH Public Key Trust** | `ssh -o BatchMode=yes olin-yacantli.lan true` | Passwordless SSH succeeds using the shared administrative key in `~/.ssh/authorized_keys`. |
+| **3** | **1Password Secrets Reachability** | `curl -fsS http://olin-yacantli.lan:8080/v1/health` | Returns HTTP `200` from the 1Password Connect API running on `Olin Yacantli`. |
+
+---
+
+## Per-Archetype Readiness Gates
+
+### Tier 1: WSL2 RTX Compute (`Olin Tlanextli`)
+* [ ] Ran `.\platforms\wsl\bootstrap-host.ps1` on Windows 11 host (`.wslconfig` created, Task Scheduler `OlinTlanextliGameWatcher` active).
+* [ ] Ran `./platforms/wsl/bootstrap-wsl.sh` inside WSL2 (`game-on`, `game-off`, `docker-status`, `game-watcher` active).
+* [ ] `nvidia-smi` succeeds on both Windows host and WSL2 guest.
+* [ ] `game-watcher status` reports `[COMPUTE]` when idle and releases 100% VRAM when a game launches.
+
+### Tier 2: Linux Standard Compute (`Olin Chicahualiztli`)
+* [ ] Ran `sudo ./platforms/linux/bootstrap-ubuntu.sh`.
+* [ ] `docker run --rm --gpus all nvidia/cuda:12.0.0-base-ubuntu22.04 nvidia-smi` succeeds.
+* [ ] TrueNAS NFS mount is mounted at `/mnt/olin/reproducible` and survives reboot (`_netdev,nofail`).
+
+### Tier 3: ARM64 Control Plane (`Olin Yacantli`)
+* [ ] Ran `sudo ./platforms/rpi5/bootstrap-rpi5.sh` and rebooted.
+* [ ] `grep -q memory /proc/cgroups` confirms memory cgroups active.
+* [ ] `/opt/1password/1password-credentials.json` is staged (`chmod 600`).
+* [ ] `/opt/olin/blueprints/core` and `/opt/olin/blueprints/workloads` exist and are mounted into Authentik.
+
+### Tier 4: TrueNAS SCALE Archive (`Olin Caxitl`)
+* [ ] Ran `sudo ./platforms/truenas/bootstrap-datasets.sh` verifying the 3-tier `tank/` hierarchy (`persistent`, `reproducible`, `volatile`).
+* [ ] 64-bit Linux `op` binary exists and is executable at `/mnt/tank/persistent/homelab/bin/op`.
+* [ ] Ran `./platforms/truenas/minio-init-buckets.sh` confirming `olin-terraform-state` (versioned), `olin-simulations`, and `olin-engine-cache`.

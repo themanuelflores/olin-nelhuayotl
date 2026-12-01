@@ -1,0 +1,119 @@
+# ==============================================================================
+# Olin Nelhuayotl - Declarative Node Inventory Schema (Sanitized Example)
+# ==============================================================================
+# Copy this file to your private control repository (e.g. olin-live/config/nodes.yml)
+# and populate your actual LAN hostnames, static IPs, and storage paths.
+# ==============================================================================
+
+cluster:
+  name: olin-nelhuayotl
+  domain_suffix: olin.lan
+  orchestrator: compose # Options: compose | k3s | hybrid
+
+nodes:
+  olin-yacantli:
+    formal_name: Olin Yacantli
+    role: control-plane
+    tier: 3
+    platform: rpi5-arm64
+    arch: arm64
+    hostname: olin-yacantli.olin.lan
+    ip: 192.0.2.10 # Replace in private olin-live
+    always_on: true
+    preemptible: false
+    capabilities:
+      - control-plane
+      - broker-redis
+      - identity-authentik
+      - secrets-1password-connect
+      - observability-collector
+    labels:
+      node-role.kubernetes.io/control-plane: "true"
+      kubernetes.io/arch: arm64
+      node.olin.network/role: control-plane
+
+  olin-caxitl:
+    formal_name: Olin Caxitl
+    role: storage-archive
+    tier: 4
+    platform: truenas-scale
+    arch: amd64
+    hostname: olin-caxitl.olin.lan
+    ip: 192.0.2.20 # Replace in private olin-live
+    always_on: true
+    preemptible: false
+    storage:
+      pool: tank
+      tiers:
+        persistent: /mnt/tank/persistent
+        reproducible: /mnt/tank/reproducible
+        volatile: /mnt/tank/volatile
+      minio_endpoint: http://olin-caxitl.olin.lan:9000
+      state_bucket: olin-terraform-state
+    capabilities:
+      - storage-zfs
+      - storage-s3-minio
+      - storage-nfs-smb
+      - runner-dockhand
+    labels:
+      node.olin.network/role: storage-archive
+      olin.network/storage-engine: zfs
+
+  olin-tlanextli:
+    formal_name: Olin Tlanextli
+    role: compute-accelerator
+    tier: 1
+    platform: windows-wsl2
+    arch: amd64
+    hostname: olin-tlanextli.olin.lan
+    ip: 192.0.2.30 # Replace in private olin-live
+    always_on: false
+    preemptible: true
+    accelerator:
+      vendor: nvidia
+      model: rtx-4080
+      architecture: ada-lovelace
+      vram_gb: 16
+      tensor_cores: true
+      llm_capable: true
+    queues:
+      - queue:accelerator-high
+      - queue:cpu-batch
+      - queue:agentic
+    labels:
+      node.olin.network/role: compute-accelerator
+      gpu.nvidia.com/model: rtx-4080
+      gpu.nvidia.com/vram: 16gb
+      olin.network/llm-capable: "true"
+      olin.network/preemptible: "true"
+    taints:
+      - key: olin.network/preemptible
+        value: "true"
+        effect: PreferNoSchedule
+
+  olin-chicahualiztli:
+    formal_name: Olin Chicahualiztli
+    role: compute-standard
+    tier: 2
+    platform: ubuntu-linux
+    arch: amd64
+    hostname: olin-chicahualiztli.olin.lan
+    ip: 192.0.2.40 # Replace in private olin-live
+    always_on: true
+    preemptible: false
+    accelerator:
+      vendor: nvidia
+      model: gtx-1080ti
+      architecture: pascal
+      vram_gb: 11
+      tensor_cores: false
+      llm_capable: false
+    queues:
+      - queue:accelerator-standard
+      - queue:cpu-batch
+    labels:
+      node.olin.network/role: compute-standard
+      gpu.nvidia.com/model: gtx-1080ti
+      gpu.nvidia.com/vram: 11gb
+      olin.network/llm-capable: "false"
+      olin.network/preemptible: "false"

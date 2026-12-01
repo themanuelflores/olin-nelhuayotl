@@ -1,0 +1,64 @@
+# yaml-language-server: $schema=https://goauthentik.io/blueprints/schema.json
+version: 1
+metadata:
+  name: Olin Nelhuayotl - Core Infrastructure Applications & Providers
+entries:
+  # ============================================================================
+  # 1. Observability Portal (Grafana OIDC)
+  # ============================================================================
+  - model: authentik_providers_oauth2.oauth2provider
+    identifiers:
+      name: olin-grafana-oidc-provider
+    attrs:
+      authorization_flow: !Find [
+        authentik_flows.flow, [slug, default-provider-authorization-explicit-consent]
+      ]
+      invalidation_flow: !Find [
+        authentik_flows.flow, [slug, default-provider-invalidation-flow]
+      ]
+      client_type: confidential
+      redirect_uris:
+        - matching_mode: strict
+          url: !Format ["http://%s:3000/login/generic_oauth", !Env [OLIN_CONTROL_PLANE_HOST, "olin-yacantli.lan"]]
+        - matching_mode: strict
+          url: !Format ["https://grafana.%s/login/generic_oauth", !Env [OLIN_DOMAIN_SUFFIX, "olin.lan"]]
+      signing_key: !Find [
+        authentik_crypto.certificatekeypair, [name, "authentik Self-signed Certificate"]
+      ]
+
+  - model: authentik_core.application
+    identifiers:
+      name: Grafana Telemetry
+      slug: olin-grafana
+    attrs:
+      provider: !Find [authentik_providers_oauth2.oauth2provider, [name, "olin-grafana-oidc-provider"]]
+      policy_engine_mode: any
+      policies:
+        - !Find [authentik_policies_expression.expressionpolicy, [name, "policy-grafana-view"]]
+
+  # ============================================================================
+  # 2. Storage Archive Portal (TrueNAS SCALE Forward-Auth Proxy)
+  # ============================================================================
+  - model: authentik_providers_proxy.proxyprovider
+    identifiers:
+      name: olin-archive-proxy-provider
+    attrs:
+      authorization_flow: !Find [
+        authentik_flows.flow, [slug, default-provider-authorization-explicit-consent]
+      ]
+      invalidation_flow: !Find [
+        authentik_flows.flow, [slug, default-provider-invalidation-flow]
+      ]
+      mode: proxy
+      external_host: !Format ["https://archive.%s/", !Env [OLIN_DOMAIN_SUFFIX, "olin.lan"]]
+      internal_host: !Format ["http://%s:80", !Env [OLIN_ARCHIVE_HOST, "olin-caxitl.lan"]]
+
+  - model: authentik_core.application
+    identifiers:
+      name: Olin Caxitl Archive
+      slug: olin-archive
+    attrs:
+      provider: !Find [authentik_providers_proxy.proxyprovider, [name, "olin-archive-proxy-provider"]]
+      policy_engine_mode: any
+      policies:
+        - !Find [authentik_policies_expression.expressionpolicy, [name, "policy-platform-admin"]]

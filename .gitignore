@@ -1,0 +1,57 @@
+# ==============================================================================
+# Olin Nelhuayotl - Public Repository .gitignore
+# ==============================================================================
+
+# Secrets & Environment Files (NEVER commit)
+.env
+.env.*
+!.env.example
+op.env
+*.secret.yaml
+*.secret.yml
+1password-credentials.json
+credentials.json
+*.pem
+*.key
+*.crt
+*.p12
+
+# OpenTofu / Terraform / Terragrunt
+.terraform/
+.terraform.lock.hcl
+.terragrunt-cache/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+backend.tf
+provider.tf
+
+# OS & Editor Artifacts
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
+*.code-workspace
+
+# Python / Telemetry Scratch
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+prometheus_multiproc/
+
+# Logs & Temporary Files
+*.log
+tmp/
+scratch/
