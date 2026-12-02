@@ -18,10 +18,11 @@ resource "helm_release" "external_secrets" {
   version    = var.eso_chart_version
   namespace  = kubernetes_namespace_v1.external_secrets[0].metadata[0].name
 
-  set {
-    name  = "installCRDs"
-    value = "true"
-  }
+  values = [
+    yamlencode({
+      installCRDs = true
+    })
+  ]
 }
 
 resource "kubernetes_secret_v1" "onepassword_connect_token" {
