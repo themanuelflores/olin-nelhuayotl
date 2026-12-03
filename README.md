@@ -110,4 +110,4 @@ Licensed under the [MIT License](LICENSE).
 
 ## Acknowledgments
 
-This repository—including its modular OpenTofu/Terragrunt structure, node conditioning playbooks, Authentik RBAC blueprints, D2 architecture diagrams, and documentation—was designed and produced with the assistance of **Google Antigravity** powered by **Gemini**.
+This repository was designed and produced with the assistance of **Google Antigravity** powered by **Gemini**. That assistance includes but is not limited to the modular OpenTofu/Terragrunt structure, node conditioning playbooks, Authentik RBAC blueprints, D2 architecture diagrams, and documentation
