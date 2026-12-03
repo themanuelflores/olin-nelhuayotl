@@ -5,6 +5,7 @@
 # Secrets & Environment Files (NEVER commit)
 .env
 .env.*
+.envrc
 !.env.example
 op.env
 *.secret.yaml
