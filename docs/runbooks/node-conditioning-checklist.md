@@ -23,6 +23,7 @@ Every physical or virtual machine must pass the **Universal 3-Point Cluster Hand
 ### Tier 1: WSL2 RTX Compute (`Olin Tlanextli`)
 * [ ] Ran `.\platforms\wsl\bootstrap-host.ps1` on Windows 11 host (`.wslconfig` created, Task Scheduler `OlinTlanextliGameWatcher` active).
 * [ ] Ran `./platforms/wsl/bootstrap-wsl.sh` inside WSL2 (`game-on`, `game-off`, `docker-status`, `game-watcher` active).
+* [ ] Exported `OLIN_TLANEXTLI_COMPOSE="$HOME/git/olin-live/stacks/olin-tlanextli-compute.compose.yml"` in WSL2 `~/.bashrc` before sourcing `platforms/wsl/docker_desktop_functions.sh` (auto-discovers `../op.env` or `../.env` for `op run` during `game-on`/`game-off`).
 * [ ] `nvidia-smi` succeeds on both Windows host and WSL2 guest.
 * [ ] `game-watcher status` reports `[COMPUTE]` when idle and releases 100% VRAM when a game launches.
 

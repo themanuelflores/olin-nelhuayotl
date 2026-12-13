@@ -28,3 +28,9 @@ variable "enabled_services" {
   })
   default = {}
 }
+
+variable "subdomain_overrides" {
+  description = "Optional map of service keys (e.g. 'multiwikiserver', 'ollama_gateway', 'rgb_lights') to custom subdomain labels overriding default FQDN prefixes."
+  type        = map(string)
+  default     = {}
+}

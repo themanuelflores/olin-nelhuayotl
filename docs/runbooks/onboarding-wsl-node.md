@@ -53,12 +53,12 @@ game-watcher status
 
 ## Step 3: Configure Your Private Stack Binding
 
-In your WSL2 shell profile (or private `olin-live` environment file), point the preemption controls to your compute stack or Kubernetes node:
+In your WSL2 `~/.bashrc` (placed **before** sourcing `platforms/wsl/docker_desktop_functions.sh`), point the preemption controls to your private control repository's compute stack (or Kubernetes node). `docker_desktop_functions.sh` automatically discovers `op.env` (or `.env`) in the parent directory of the compose file when running `op run` during `game-on`/`game-off`:
 
 ```bash
 # Tier 1 Reference Model (Docker Compose / Dockhand)
 export OLIN_ORCHESTRATOR="compose"
-export OLIN_TLANEXTLI_COMPOSE="$HOME/git/olin-live/stacks/windows-compute.docker-compose.yml"
+export OLIN_TLANEXTLI_COMPOSE="$HOME/git/olin-live/stacks/olin-tlanextli-compute.compose.yml"
 
 # Tier 2 Target Model (Kubernetes / k3s)
 # export OLIN_ORCHESTRATOR="k3s"
