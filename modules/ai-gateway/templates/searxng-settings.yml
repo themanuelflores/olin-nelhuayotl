@@ -1,0 +1,63 @@
+# Olin Nelhuayotl — Generic SearXNG Metasearch Configuration
+use_default_settings: true
+
+server:
+  port: 8080
+  bind_address: "0.0.0.0"
+  # Placeholder only — override at runtime via SEARXNG_SECRET env var (`op run`)
+  secret_key: "ultrasecretkey"
+  base_url: false
+  limiter: false
+  image_proxy: false
+
+search:
+  safe_search: 0
+  autocomplete: "duckduckgo"
+  json_api: true
+  formats:
+    - html
+    - json
+    - csv
+
+enabled_plugins:
+  - 'Hash plugin'
+  - 'Self information'
+  - 'Tracker URL remover'
+
+engines:
+  - name: duckduckgo
+    engine: duckduckgo
+    shortcut: ddg
+    categories: general
+    disabled: false
+  - name: google
+    engine: google
+    shortcut: g
+    categories: general
+    disabled: false
+  - name: qwant
+    engine: qwant
+    shortcut: qw
+    categories: general
+    disabled: false
+  - name: github
+    engine: github
+    shortcut: gh
+    categories: it
+    disabled: false
+  - name: stackoverflow
+    engine: stackexchange
+    site: stackoverflow
+    shortcut: so
+    categories: it
+    disabled: false
+  - name: wikipedia
+    engine: wikipedia
+    shortcut: wp
+    categories: science
+    disabled: false
+  - name: arxiv
+    engine: arxiv
+    shortcut: ar
+    categories: science
+    disabled: false

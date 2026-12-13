@@ -52,7 +52,16 @@ olin-nelhuayotl/
 │   ├── wsl-compute-node/           # Preemptible WSL2 RTX compute node descriptor
 │   ├── linux-compute-node/         # Headless Ubuntu GPU compute node descriptor
 │   ├── k8s-core-addons/            # ESO (1Password Connect), GPU device plugin, telemetry
-│   └── services/                   # Optional Hobbyist & Studio Service Catalog modules
+│   ├── services/                   # Optional Hobbyist & Studio Service Catalog toggles
+│   ├── secrets-1password-connect/  # Self-hosted 1Password Connect API + Sync (op run & ESO)
+│   ├── observability-stack/        # PLG + Tempo + Alloy (ARM64/AMD64) + dashboards
+│   ├── identity-authentik/         # Authentik + Postgres + Redis with layered blueprints
+│   ├── edge-ingress/               # Split-horizon Pi-hole DNS + NPM + pihole-exporter
+│   ├── archive-backup-sync/        # TrueNAS ZFS UrBackup + multi-node Syncthing mesh
+│   ├── knowledge-mws/              # Decoupled MultiWikiServer + MCP Server + Weaviate
+│   ├── ai-gateway/                 # RTX-gated Ollama + OIDC LLM Gateway + SearXNG
+│   ├── jupyterhub-pangeo/          # Containerized JupyterHub on reproducible storage
+│   └── ambient-telemetry-rgb/      # OpenRGB webhook controller for cluster status LEDs
 ├── platforms/                      # Host conditioning scripts & daemons
 │   ├── rpi5/                       # NVMe Gen3, cgroups, swap tuning, secrets directory
 │   ├── wsl/                        # Windows host .wslconfig, game watcher, shell controls

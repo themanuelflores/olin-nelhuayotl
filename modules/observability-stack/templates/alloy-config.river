@@ -1,0 +1,95 @@
+// --- LOG COLLECTION (Loki) ---
+
+// Discover all local Docker containers via the socket
+discovery.docker "local_containers" {
+  host = "unix:///var/run/docker.sock"
+}
+
+// Relabel to extract clean container names for Loki
+discovery.relabel "docker_logs" {
+  targets = discovery.docker.local_containers.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+  }
+}
+
+// Scrape logs from discovered containers
+loki.source.docker "default" {
+  host       = "unix:///var/run/docker.sock"
+  targets    = discovery.relabel.docker_logs.output
+  forward_to = [loki.write.local.receiver]
+}
+
+// Forward logs to the local Loki instance
+loki.write "local" {
+  endpoint {
+    url = sys.env("LOKI_URL")
+  }
+}
+
+// --- METRIC COLLECTION (Prometheus) ---
+
+// Scrape Authentik Metrics natively
+prometheus.scrape "authentik" {
+  targets = [
+    {"__address__" = "authentik_server:9300", "job" = "authentik"},
+    {"__address__" = "authentik_worker:9300", "job" = "authentik"},
+  ]
+  forward_to = [prometheus.remote_write.local.receiver]
+  scrape_interval = "15s"
+}
+
+// Scrape Pi-hole Metrics via Exporter
+prometheus.scrape "pihole" {
+  targets = [
+    {"__address__" = "pihole_exporter:9617", "job" = "pihole"},
+  ]
+  forward_to = [prometheus.remote_write.local.receiver]
+  scrape_interval = "15s"
+}
+
+// Discover Prometheus metrics endpoints from local Docker containers
+discovery.relabel "docker_metrics" {
+  targets = discovery.docker.local_containers.targets
+
+  // Keep only containers with label prometheus.io/scrape=true
+  rule {
+    source_labels = ["__meta_docker_container_label_prometheus_io_scrape"]
+    regex         = "true"
+    action        = "keep"
+  }
+
+  // Construct target address dynamically from container IP and prometheus.io/port label
+  rule {
+    source_labels = ["__meta_docker_network_ip", "__meta_docker_container_label_prometheus_io_port"]
+    separator     = ":"
+    target_label  = "__address__"
+  }
+
+  // Add container name as a label for easier querying
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.*)"
+    target_label  = "container"
+  }
+}
+
+// Scrape discovered Docker containers
+prometheus.scrape "docker_containers" {
+  targets    = discovery.relabel.docker_metrics.output
+  forward_to = [prometheus.remote_write.local.receiver]
+  scrape_interval = "10s"
+}
+
+// Forward metrics to the local Prometheus instance
+prometheus.remote_write "local" {
+  endpoint {
+    url = sys.env("PROMETHEUS_URL")
+  }
+  external_labels = {
+    node = sys.env("NODE_NAME"),
+  }
+}
