@@ -17,7 +17,7 @@ Every physical or virtual machine must pass the **Universal Cluster Handshake** 
 | **3** | **1Password Connect API Health** | `curl -fsS http://${OLIN_CONTROL_PLANE_HOST}:8080/v1/health` | Returns HTTP `200` from the 1Password Connect API running on `Olin Yacantli`. |
 | **4** | **Headless `op` CLI Authentication** | `source .envrc && op vault list` | `OP_CONNECT_HOST` (`http://localhost:8080` on `Olin Yacantli`, `http://${OLIN_CONTROL_PLANE_HOST}:8080` or HTTPS FQDN on remote Linux/WSL2 nodes) and `OP_CONNECT_TOKEN` are staged in a gitignored `.envrc` (`chmod 600`) so `op run --no-masking --env-file=op.env` never fails with `You are not currently signed in`. |
 
-> **Split Compose Stack Hygiene:** Give every modular Compose stack an explicit top-level `name:` (e.g. `name: olin-yacantli-core`, `name: olin-tlanextli`) so split files inside `stacks/` never collide under the default `stacks` project name or falsely flag sibling containers as orphans.
+> **Split Compose Stack & Single-Label Hostname Hygiene:** Give every modular Compose stack an explicit top-level `name:` (e.g. `name: olin-yacantli-core`, `name: olin-tlanextli`) so split files inside `stacks/` never collide under the default `stacks` project name or falsely flag sibling containers as orphans. On user-defined Compose networks (especially under WSL2 Docker Desktop), map single-label control-plane hostnames in `extra_hosts` (`"${OLIN_CONTROL_PLANE_HOST}:${RAW_CONTROL_PLANE_IP}"`) because Docker's embedded `127.0.0.11` resolver does not append LAN search domains to dotless hostnames.
 
 ---
 
