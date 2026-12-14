@@ -21,6 +21,49 @@ Every physical or virtual machine must pass the **Universal Cluster Handshake** 
 
 ---
 
+## Pre-Existing Stateful Data Sources & Volume Audit (Strangler Fig Cutovers)
+
+When onboarding a node that **already runs live databases or stateful containers** (PostgreSQL, Weaviate, Redis, MinIO, Pi-hole, SQLite), audit every stateful container's actual runtime mounts **before** stopping or replacing it under a new Compose project name.
+
+### 1. Beware the Image `VOLUME` Subdirectory Trap
+Many official database images declare an internal `VOLUME` on a **subdirectory** (for example, `postgres:16` declares `VOLUME /var/lib/postgresql/data` with `PGDATA=/var/lib/postgresql/data`). If a legacy Compose file bind-mounted only the parent directory (`/opt/data/postgres:/var/lib/postgresql`), Docker silently allocated an **anonymous volume** at `/var/lib/postgresql/data` while leaving the host bind directory empty. Recreating the container under a new Compose project name then spawns a **brand-new empty anonymous volume** — causing missing database roles, regenerated OIDC secrets, and missing Authentik users.
+
+### 2. Mandatory Pre-Cutover Mount Inspection
+Run this read-only check on every pre-existing stateful container before touching its stack:
+
+```bash
+docker inspect <container-name> --format '{{range .Mounts}}{{.Type}} | {{.Name}} | {{.Source}} -> {{.Destination}}{{println}}{{end}}'
+```
+
+* **Pass:** Every stateful data path (`PGDATA`, Weaviate data, MinIO `/data`, etc.) appears as `bind` (or an explicitly named, externally declared Docker volume) at the **exact** destination path the image writes to — with **zero** unexpected `volume` rows bearing 64-character anonymous hex hashes.
+* **Fail (anonymous volume detected):** Do **not** run `docker volume prune`. Follow the in-place adoption steps below.
+
+### 3. Safe In-Place Anonymous-to-Bind-Mount Adoption
+1. **Verify backups first:** Confirm a fresh logical backup (e.g., `pg_dumpall | gzip`) and/or ZFS snapshot exists off-host.
+2. **Locate the active data volume** (for PostgreSQL, rank volumes by last write to `global/pg_control` and verify `PG_VERSION`):
+   ```bash
+   sudo sh -c 'for d in /var/lib/docker/volumes/*/_data; do
+     if [ -f "$d/PG_VERSION" ]; then
+       sz=$(du -sh "$d" | cut -f1)
+       mt=$(stat -c "%y" "$d/global/pg_control" 2>/dev/null || stat -c "%y" "$d/PG_VERSION")
+       printf "%s | PG %s | %6s | %s\n" "$mt" "$(cat "$d/PG_VERSION")" "$sz" "$d"
+     fi
+   done' | sort -r
+   ```
+3. **Stop dependent application and database containers cleanly** (`docker compose stop <app> <db>`).
+4. **Copy (never move or delete)** the active volume into the target host bind directory so the original anonymous volume stays intact as a fallback copy:
+   ```bash
+   SRC=/var/lib/docker/volumes/<active-volume-hash>/_data
+   DEST=/opt/olin/data/postgres/data   # must be empty before copying
+   sudo cp -a "$SRC/." "$DEST/"
+   sudo chown --reference="$SRC" "$DEST"
+   sudo chmod 700 "$DEST"              # required by PostgreSQL PGDATA
+   ```
+5. **Pin the exact destination path in Compose** (e.g. `${PATH_DATA}/postgres/data:/var/lib/postgresql/data`), bring the stack up, and re-run `docker inspect` to confirm **only** the bind mount is attached.
+6. **Restart downstream database clients** (e.g. MultiWikiServer, workers) so connection pools bind cleanly to the adopted store.
+
+---
+
 ## Per-Archetype Readiness Gates
 
 ### Tier 1: WSL2 RTX Compute (`Olin Tlanextli`)
@@ -42,7 +85,8 @@ Every physical or virtual machine must pass the **Universal Cluster Handshake** 
 * [ ] Ran `sudo ./platforms/rpi5/bootstrap-rpi5.sh` and rebooted.
 * [ ] `grep -q memory /proc/cgroups` confirms memory cgroups active.
 * [ ] `/opt/1password/1password-credentials.json` is staged (`chmod 600`), and `OP_CONNECT_HOST=http://localhost:8080` + `OP_CONNECT_TOKEN` are staged in gitignored `.envrc` (`chmod 600`).
-* [ ] `/opt/olin/blueprints/core` and `/opt/olin/blueprints/workloads` are owned by the admin user (for non-root `rsync`), mounted read-only into Authentik, and verified via `ak shell` (every `core/` and `workloads/` blueprint reports `successful`; OAuth2 providers use Authentik's managed `scope-openid`, `scope-profile`, `scope-email` mappings).
+* [ ] `/opt/olin/blueprints/core` and `/opt/olin/blueprints/workloads` are owned by the admin user (for non-root `rsync`), mounted read-only into Authentik, and verified via `ak shell` (every `core/` and `workloads/` blueprint reports `successful`; OAuth2 providers use Authentik's managed `scope-openid`, `scope-profile`, `scope-email` mappings; sequence-form `!Env` tags always provide two elements `[VAR, ""]`; M2M `client_credentials` providers include a least-privilege policy when app policies are bound).
+* [ ] Pre-existing stateful containers (`postgres`, `weaviate`, `redis`) passed the [Volume Audit](#pre-existing-stateful-data-sources--volume-audit-strangler-fig-cutovers) (`postgres` bind-mounts directly to `/var/lib/postgresql/data` with zero anonymous volumes).
 * [ ] PostgreSQL roles and databases required by downstream catalog services (e.g., `tiddlywiki` for MultiWikiServer in addition to `authentik`) exist in PostgreSQL before starting those services.
 
 ### Tier 4: TrueNAS SCALE Archive (`Olin Caxitl`)

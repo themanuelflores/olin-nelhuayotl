@@ -60,8 +60,9 @@ sysctl vm.swappiness
    rsync -av --delete ~/git/olin-nelhuayotl/config/blueprints/core/ /opt/olin/blueprints/core/
    rsync -av --delete ~/git/olin-live/blueprints/workloads/ /opt/olin/blueprints/workloads/
    ```
-4. Start the modular control plane stacks (`bootstrap`, `core`, `observability` — each with an explicit top-level Compose `name:`) via `op run --no-masking --env-file=op.env -- docker compose -f ... up -d`.
-5. Verify every layered Authentik blueprint applied cleanly (`successful`):
+4. **If adopting pre-existing stateful containers (Strangler Fig cutover):** Before replacing a legacy stack, run the [Pre-Existing Stateful Data Sources & Volume Audit](node-conditioning-checklist.md#pre-existing-stateful-data-sources--volume-audit-strangler-fig-cutovers) to confirm PostgreSQL mounts directly at `/var/lib/postgresql/data` (not parent `/var/lib/postgresql`) and no live data resides in an anonymous Docker volume.
+5. Start the modular control plane stacks (`bootstrap`, `core`, `observability` — each with an explicit top-level Compose `name:`) via `op run --no-masking --env-file=op.env -- docker compose -f ... up -d`.
+6. Verify every layered Authentik blueprint applied cleanly (`successful`):
    ```bash
    docker exec authentik_server ak shell -c "
    from authentik.blueprints.models import BlueprintInstance
@@ -69,5 +70,5 @@ sysctl vm.swappiness
        print(f'{b.status:12s} {b.path}')
    "
    ```
-6. If deploying downstream database-backed catalog services (such as MultiWikiServer / `tiddlywiki`), ensure their dedicated PostgreSQL role and database exist before starting those containers (avoiding Prisma `P1000` authentication failures).
-7. Complete the [Node Conditioning Checklist](node-conditioning-checklist.md).
+7. If deploying downstream database-backed catalog services (such as MultiWikiServer / `tiddlywiki`), ensure their dedicated PostgreSQL role and database exist before starting those containers (avoiding Prisma `P1000` authentication failures).
+8. Complete the [Node Conditioning Checklist](node-conditioning-checklist.md).
