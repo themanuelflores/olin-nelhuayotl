@@ -33,3 +33,17 @@ services:
 ```
 
 Authentik recursively discovers every `*.yaml` file under `/blueprints/` and reconciles them idempotently without wiping existing users or passwords.
+
+---
+
+## Authoring Notes & Verification (Authentik 2026.2+)
+
+- **OAuth2 Scope Mappings:** Authentik's built-in OAuth2 scope mappings are `goauthentik.io/providers/oauth2/scope-openid`, `scope-profile`, and `scope-email`. Do **not** reference `!Find [authentik_providers_oauth2.scopemapping, [scope_name, groups]]` — no separate `groups` scope mapping exists by default because `scope-profile` already includes the `groups` claim.
+- **Verify All Layered Blueprints Reconciled Cleanly:**
+  ```bash
+  docker exec authentik_server ak shell -c "
+  from authentik.blueprints.models import BlueprintInstance
+  for b in BlueprintInstance.objects.filter(path__regex=r'^(core|workloads)/').order_by('path'):
+      print(f'{b.status:12s} {b.path}')
+  "
+  ```

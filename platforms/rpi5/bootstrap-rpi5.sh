@@ -138,6 +138,9 @@ fi
 echo "[5/5] Creating control-plane directories..."
 run_cmd mkdir -p /opt/1password /opt/olin/blueprints/core /opt/olin/blueprints/workloads
 run_cmd chmod 700 /opt/1password
+if [ -n "${SUDO_USER:-}" ] && [ "${SUDO_USER}" != "root" ]; then
+    run_cmd chown -R "${SUDO_USER}:${SUDO_USER}" /opt/olin/blueprints
+fi
 
 echo ""
 echo "========================================================"
@@ -145,5 +148,7 @@ echo " Olin Yacantli Conditioning Complete"
 echo " Next steps:"
 echo "   1. Reboot if config.txt or cmdline.txt was modified."
 echo "   2. Place 1password-credentials.json in /opt/1password/ (chmod 600)."
-echo "   3. Verify cluster handshake: docs/runbooks/node-conditioning-checklist.md"
+echo "   3. Configure OP_CONNECT_HOST=http://localhost:8080 and OP_CONNECT_TOKEN"
+echo "      in your private control repo's gitignored .envrc (chmod 600) and verify 'op vault list'."
+echo "   4. Verify cluster handshake: docs/runbooks/node-conditioning-checklist.md"
 echo "========================================================"

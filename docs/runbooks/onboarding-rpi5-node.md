@@ -42,13 +42,32 @@ sysctl vm.swappiness
 
 ---
 
-## Step 3: Stage 1Password Connect & Layered Authentik Blueprints
+## Step 3: Stage 1Password Connect, Headless `op` Auth, & Layered Authentik Blueprints
 
 1. Copy your `1password-credentials.json` securely to `/opt/1password/1password-credentials.json` (`chmod 600`).
-2. Sync the core public RBAC blueprints into `/opt/olin/blueprints/core/`:
+2. Configure headless `op` CLI authentication against your local Connect server by creating a gitignored `.envrc` (`chmod 600`) inside your private control repository:
    ```bash
-   sudo cp ~/git/olin-nelhuayotl/config/blueprints/core/*.yaml /opt/olin/blueprints/core/
+   cat <<'EOF' > ~/git/olin-live/.envrc
+   export OP_CONNECT_HOST="http://localhost:8080"
+   export OP_CONNECT_TOKEN="<your-control-plane-connect-token>"
+   EOF
+   chmod 600 ~/git/olin-live/.envrc
+   source ~/git/olin-live/.envrc
+   op vault list
    ```
-3. Sync your private workload blueprints (from `olin-live`) into `/opt/olin/blueprints/workloads/`.
-4. Start the 1Password Connect and control plane services (via Dockhand/Compose or `k3s`).
-5. Complete the [Node Conditioning Checklist](node-conditioning-checklist.md).
+3. Sync the core public RBAC blueprints into `/opt/olin/blueprints/core/` and your private workload blueprints into `/opt/olin/blueprints/workloads/` (`bootstrap-rpi5.sh` sets admin ownership on `/opt/olin/blueprints` so non-root `rsync` works directly):
+   ```bash
+   rsync -av --delete ~/git/olin-nelhuayotl/config/blueprints/core/ /opt/olin/blueprints/core/
+   rsync -av --delete ~/git/olin-live/blueprints/workloads/ /opt/olin/blueprints/workloads/
+   ```
+4. Start the modular control plane stacks (`bootstrap`, `core`, `observability` — each with an explicit top-level Compose `name:`) via `op run --no-masking --env-file=op.env -- docker compose -f ... up -d`.
+5. Verify every layered Authentik blueprint applied cleanly (`successful`):
+   ```bash
+   docker exec authentik_server ak shell -c "
+   from authentik.blueprints.models import BlueprintInstance
+   for b in BlueprintInstance.objects.filter(path__regex=r'^(core|workloads)/').order_by('path'):
+       print(f'{b.status:12s} {b.path}')
+   "
+   ```
+6. If deploying downstream database-backed catalog services (such as MultiWikiServer / `tiddlywiki`), ensure their dedicated PostgreSQL role and database exist before starting those containers (avoiding Prisma `P1000` authentication failures).
+7. Complete the [Node Conditioning Checklist](node-conditioning-checklist.md).

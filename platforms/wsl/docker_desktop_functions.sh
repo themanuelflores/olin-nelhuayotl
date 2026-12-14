@@ -106,48 +106,40 @@ _olin_docker_compose() {
 _olin_get_stack_container_ids() {
     local ids=""
     local project
+    local matched
+    # Collect containers across ALL matching infra + workload Compose projects
     for project in $OLIN_COMPOSE_PROJECTS; do
-        ids=$(docker ps -q --filter "label=com.docker.compose.project=$project" 2>/dev/null)
-        [ -n "$ids" ] && break
+        matched=$(docker ps -q --filter "label=com.docker.compose.project=$project" 2>/dev/null)
+        [ -n "$matched" ] && ids="${ids}${ids:+$'\n'}${matched}"
     done
 
-    if [ -z "$ids" ]; then
-        ids=$(docker ps -q \
-            --filter "name=worker_" \
-            --filter "name=ollama" \
-            --filter "name=alloy" \
-            --filter "name=gpu_" \
-            --filter "name=wrapper-gateway" 2>/dev/null)
-    fi
-    echo "$ids"
-}
-
-_olin_show_containers() {
-    local running=""
-    local project
-    for project in $OLIN_COMPOSE_PROJECTS; do
-        running=$(docker ps --filter "label=com.docker.compose.project=$project" \
-            --format "table {{.Names}}\t{{.Status}}\t{{.Image}}" 2>/dev/null)
-        if [ -n "$running" ] && [ "$(echo "$running" | wc -l)" -gt 1 ]; then
-            echo "$running"
-            return 0
-        fi
-    done
-
-    local fallback
-    fallback=$(docker ps \
+    # Also capture any decoupled workload/AI containers matching standard Olin prefixes
+    matched=$(docker ps -q \
         --filter "name=worker_" \
         --filter "name=ollama" \
         --filter "name=alloy" \
         --filter "name=gpu_" \
         --filter "name=wrapper-gateway" \
-        --format "table {{.Names}}\t{{.Status}}\t{{.Image}}" 2>/dev/null)
+        --filter "name=ai_gateway" 2>/dev/null)
+    [ -n "$matched" ] && ids="${ids}${ids:+$'\n'}${matched}"
 
-    if [ -n "$fallback" ] && [ "$(echo "$fallback" | wc -l)" -gt 1 ]; then
-        echo "$fallback"
-    else
-        echo "No compute stack containers currently running."
+    if [ -n "$ids" ]; then
+        printf "%s\n" "$ids" | awk 'NF && !seen[$0]++'
     fi
+}
+
+_olin_show_containers() {
+    local cids
+    cids=$(_olin_get_stack_container_ids)
+    if [ -z "$cids" ]; then
+        echo "No compute stack containers currently running."
+        return 0
+    fi
+
+    # Format all matched containers in a single deduplicated table
+    # shellcheck disable=SC2086
+    docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Image}}" \
+        $(printf -- "--filter id=%s " $cids) 2>/dev/null
 }
 
 restart-docker() {

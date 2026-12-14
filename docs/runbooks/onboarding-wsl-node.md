@@ -51,9 +51,20 @@ game-watcher status
 
 ---
 
-## Step 3: Configure Your Private Stack Binding
+## Step 3: Configure Headless `op` Auth & Private Stack Binding
 
-In your WSL2 `~/.bashrc` (placed **before** sourcing `platforms/wsl/docker_desktop_functions.sh`), point the preemption controls to your private control repository's compute stack (or Kubernetes node). `docker_desktop_functions.sh` automatically discovers `op.env` (or `.env`) in the parent directory of the compose file when running `op run` during `game-on`/`game-off`:
+1. **Headless 1Password Connect Auth (Required in WSL2):** Inside your private control repository (`~/git/olin-live`), stage a gitignored `.envrc` (`chmod 600`) pointing `op` to `Olin Yacantli`'s 1Password Connect API so `op run` and `game-on`/`game-off` work without interactive sign-in:
+   ```bash
+   cat <<'EOF' > "$HOME/git/olin-live/.envrc"
+   export OP_CONNECT_HOST="http://olin-yacantli.lan:8080"
+   export OP_CONNECT_TOKEN="<your-wsl-connect-token>"
+   EOF
+   chmod 600 "$HOME/git/olin-live/.envrc"
+   source "$HOME/git/olin-live/.envrc"
+   op vault list
+   ```
+
+2. **Private Stack Binding:** In your WSL2 `~/.bashrc` (placed **before** sourcing `platforms/wsl/docker_desktop_functions.sh`), point the preemption controls to your private control repository's compute stack (or Kubernetes node). `docker_desktop_functions.sh` automatically discovers `op.env` (or `.env`) in the parent directory of the compose file when running `op run` during `game-on`/`game-off`:
 
 ```bash
 # Tier 1 Reference Model (Docker Compose / Dockhand)
