@@ -26,11 +26,11 @@ resource "helm_release" "external_secrets" {
 }
 
 resource "kubernetes_secret_v1" "onepassword_connect_token" {
-  count = var.enable_external_secrets ? 1 : 0
+  count = var.enable_cluster_secret_store ? 1 : 0
 
   metadata {
     name      = "onepassword-connect-token"
-    namespace = kubernetes_namespace_v1.external_secrets[0].metadata[0].name
+    namespace = var.eso_namespace
   }
 
   data = {
@@ -41,7 +41,7 @@ resource "kubernetes_secret_v1" "onepassword_connect_token" {
 }
 
 resource "kubernetes_manifest" "onepassword_cluster_secret_store" {
-  count = var.enable_external_secrets ? 1 : 0
+  count = var.enable_cluster_secret_store ? 1 : 0
 
   depends_on = [
     helm_release.external_secrets,
@@ -63,7 +63,7 @@ resource "kubernetes_manifest" "onepassword_cluster_secret_store" {
               secretRef = {
                 connectTokenSecretRef = {
                   name      = kubernetes_secret_v1.onepassword_connect_token[0].metadata[0].name
-                  namespace = kubernetes_namespace_v1.external_secrets[0].metadata[0].name
+                  namespace = var.eso_namespace
                   key       = "token"
                 }
               }
@@ -87,16 +87,21 @@ resource "helm_release" "nvidia_device_plugin" {
   create_namespace = false
 
   # Tolerate preemptible compute nodes (e.g. Olin Tlanextli gaming workstation)
+  # and optionally pin to GPU-equipped nodes / containerd nvidia RuntimeClass.
   values = [
-    yamlencode({
-      tolerations = [
-        {
-          key      = "olin.network/preemptible"
-          operator = "Equal"
-          value    = "true"
-          effect   = "PreferNoSchedule"
-        }
-      ]
-    })
+    yamlencode(merge(
+      {
+        tolerations = [
+          {
+            key      = "olin.network/preemptible"
+            operator = "Equal"
+            value    = "true"
+            effect   = "PreferNoSchedule"
+          }
+        ]
+      },
+      var.nvidia_runtime_class_name != "" ? { runtimeClassName = var.nvidia_runtime_class_name } : {},
+      length(var.nvidia_node_selector) > 0 ? { nodeSelector = var.nvidia_node_selector } : {}
+    ))
   ]
 }
