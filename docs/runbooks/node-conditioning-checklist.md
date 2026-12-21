@@ -81,6 +81,7 @@ docker inspect <container-name> --format '{{range .Mounts}}{{.Type}} | {{.Name}}
 * [ ] Verified no legacy non-RTX `ollama` or `gpu-preemption-daemon` container is scheduled on this node (LLM traffic routes to `Olin Tlanextli`).
 * [ ] TrueNAS NFS mount is mounted at `/mnt/olin/reproducible` and survives reboot (`_netdev,nofail`).
 * [ ] *(If joining `k3s` with `ufw` active)* Allowed Flannel VXLAN (`8472/udp`), kubelet (`10250/tcp`), and pod/service CIDRs (`10.42.0.0/16`, `10.43.0.0/16` for both `allow` and `route allow`) in `ufw`, and applied standard NVIDIA node label `nvidia.com/gpu.present=true` in `/etc/rancher/k3s/config.yaml`.
+* [ ] *(If running split-DNS in Pi-hole for a private OCI registry / custom domain)* Use direct local `A` records (not `CNAME`s pointing to single-label hostnames, which trigger `AAAA SERVFAIL` under Ubuntu `systemd-resolved`) and set `local=/<your-domain>/` in Pi-hole `misc.dnsmasq_lines` so `AAAA` lookups do not leak to public DNS.
 
 ### Tier 3: ARM64 Control Plane (`Olin Yacantli`)
 * [ ] Ran `sudo ./platforms/rpi5/bootstrap-rpi5.sh` and rebooted.
