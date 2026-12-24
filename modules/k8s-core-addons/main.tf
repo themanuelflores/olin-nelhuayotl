@@ -101,7 +101,32 @@ resource "helm_release" "nvidia_device_plugin" {
         ]
       },
       var.nvidia_runtime_class_name != "" ? { runtimeClassName = var.nvidia_runtime_class_name } : {},
-      length(var.nvidia_node_selector) > 0 ? { nodeSelector = var.nvidia_node_selector } : {}
+      length(var.nvidia_node_selector) > 0 ? { nodeSelector = var.nvidia_node_selector } : {},
+      var.nvidia_time_slicing_replicas > 1 ? {
+        config = {
+          default = "default"
+          map = {
+            default = yamlencode({
+              version = "v1"
+              flags = {
+                migStrategy = "none"
+              }
+              sharing = {
+                timeSlicing = {
+                  renameByDefault            = false
+                  failRequestsGreaterThanOne = false
+                  resources = [
+                    {
+                      name     = "nvidia.com/gpu"
+                      replicas = var.nvidia_time_slicing_replicas
+                    }
+                  ]
+                }
+              }
+            })
+          }
+        }
+      } : {}
     ))
   ]
 }

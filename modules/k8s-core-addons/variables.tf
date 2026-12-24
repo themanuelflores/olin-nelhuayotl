@@ -64,3 +64,14 @@ variable "nvidia_node_selector" {
   type        = map(string)
   default     = {}
 }
+
+variable "nvidia_time_slicing_replicas" {
+  description = "Number of logical GPU time-slicing replicas advertised per physical NVIDIA GPU. Set to 1 (default) to disable time-slicing; set > 1 (e.g., 4) to allow multiple pods to share a single GPU."
+  type        = number
+  default     = 1
+
+  validation {
+    condition     = var.nvidia_time_slicing_replicas >= 1
+    error_message = "nvidia_time_slicing_replicas must be >= 1."
+  }
+}
