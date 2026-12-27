@@ -53,3 +53,11 @@ Any distributed worker scheduled onto preemptible compute nodes (`Olin Tlanextli
 
 * All shell bootstrap scripts (`platforms/**/*.sh`) must be safe to re-run repeatedly without duplicating `$PATH` entries or shell profile blocks.
 * Use `case ":$PATH:" in *":<dir>:"*) ;; *) export PATH="<dir>:$PATH" ;; esac` for PATH guards and always use `$HOME` instead of unexpanded `~` inside quoted strings.
+
+---
+
+## Rule 7: Authenticated AI Gateway Boundary (No Direct LLM Engine Exposure)
+
+* **NEVER expose** raw local LLM inference engines (e.g., Ollama on port `:11434`) on a subdomain, reverse proxy, Ingress, or Gateway API `HTTPRoute`.
+* All client and cross-node LLM requests MUST traverse an OIDC/RBAC-authenticating AI Gateway (`modules/ai-gateway` / Attach Gateway), which reaches the inference engine exclusively over a private internal container or pod network (`http://ollama:11434`).
+* Avoid publishing raw inference ports on LAN/host interfaces once internal callers are routed through the authenticated AI Gateway.
