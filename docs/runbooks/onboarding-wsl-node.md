@@ -76,6 +76,8 @@ export OLIN_TLANEXTLI_COMPOSE="$HOME/git/olin-live/stacks/olin-tlanextli-compute
 # export OLIN_K8S_NODE_NAME="olin-tlanextli"
 ```
 
+> **Security Boundary (Ollama Isolation):** Never expose raw Ollama (`:11434`) on a subdomain, reverse proxy, or Gateway API route. All client and cross-node LLM traffic must traverse your OIDC-authenticated AI Gateway (`gateway.<domain>`), which talks to `http://ollama:11434` over the private Docker Compose bridge network. Remove host port `11434:11434` once all internal workloads call the authenticated gateway exclusively.
+
 ---
 
 ## Step 4: Verify Preemption Behavior

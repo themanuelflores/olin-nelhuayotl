@@ -73,6 +73,7 @@ docker inspect <container-name> --format '{{range .Mounts}}{{.Type}} | {{.Name}}
 * [ ] Exported `OLIN_TLANEXTLI_COMPOSE="$HOME/git/olin-live/stacks/olin-tlanextli-compute.compose.yml"` in WSL2 `~/.bashrc` before sourcing `platforms/wsl/docker_desktop_functions.sh` (auto-discovers `../op.env` or `../.env` for `op run` during `game-on`/`game-off`).
 * [ ] `nvidia-smi` succeeds on both Windows host and WSL2 guest.
 * [ ] `docker-status` lists both infrastructure (`ollama`, AI gateway, `alloy`, `gpu-exporter`) and decoupled workload containers; `game-watcher status` reports `[COMPUTE]` when idle and releases 100% VRAM when a game launches.
+* [ ] **AI Gateway Security Boundary:** Confirmed raw Ollama (`:11434`) is **NOT** exposed on any subdomain, reverse proxy, or Gateway API route — all external/cross-node LLM traffic enters exclusively through the OIDC-authenticated AI Gateway (`gateway.<domain>`), which calls `http://ollama:11434` over the private container network (remove host port `11434` once all internal callers migrate onto the gateway).
 
 ### Tier 2: Linux Standard Compute (`Olin Chicahualiztli`)
 * [ ] Ran `sudo ./platforms/linux/bootstrap-ubuntu.sh`.
@@ -82,6 +83,7 @@ docker inspect <container-name> --format '{{range .Mounts}}{{.Type}} | {{.Name}}
 * [ ] TrueNAS NFS mount is mounted at `/mnt/olin/reproducible` and survives reboot (`_netdev,nofail`).
 * [ ] *(If joining `k3s` with `ufw` active)* Allowed Flannel VXLAN (`8472/udp`), kubelet (`10250/tcp`), MetalLB memberlist (`7946/tcp+udp`), and pod/service CIDRs (`10.42.0.0/16`, `10.43.0.0/16` for both `allow` and `route allow`) in `ufw`, applied standard NVIDIA node label `nvidia.com/gpu.present=true` in `/etc/rancher/k3s/config.yaml`, and raised kernel inotify limits (`/etc/sysctl.d/99-k8s-inotify.conf`: `fs.inotify.max_user_instances = 1024`, `fs.inotify.max_user_watches = 524288`) so `nvidia-device-plugin` and log shippers never hit `too many open files`.
 * [ ] *(If running split-DNS in Pi-hole for a private OCI registry / custom domain)* Use direct local `A` records (not `CNAME`s pointing to single-label hostnames, which trigger `AAAA SERVFAIL` under Ubuntu `systemd-resolved`) and set `local=/<your-domain>/` in Pi-hole `misc.dnsmasq_lines` so `AAAA` lookups do not leak to public DNS.
+* [ ] *(If migrating Syncthing or multi-pod GPU workloads into `k3s`)* Stage Syncthing's adopted `config/` directory **outside** the synced data directory (e.g., `/var/lib/olin/syncthing-config`) so Syncthing never indexes its own private keys/LevelDB, and set `nvidia_time_slicing_replicas > 1` in `modules/k8s-core-addons` when multiple pods share a single GPU.
 
 ### Tier 3: ARM64 Control Plane (`Olin Yacantli`)
 * [ ] Ran `sudo ./platforms/rpi5/bootstrap-rpi5.sh` and rebooted.
@@ -90,8 +92,10 @@ docker inspect <container-name> --format '{{range .Mounts}}{{.Type}} | {{.Name}}
 * [ ] `/opt/olin/blueprints/core` and `/opt/olin/blueprints/workloads` are owned by the admin user (for non-root `rsync`), mounted read-only into Authentik, and verified via `ak shell` (every `core/` and `workloads/` blueprint reports `successful`; OAuth2 providers use Authentik's managed `scope-openid`, `scope-profile`, `scope-email` mappings; sequence-form `!Env` tags always provide two elements `[VAR, ""]`; M2M `client_credentials` providers include a least-privilege policy when app policies are bound).
 * [ ] Pre-existing stateful containers (`postgres`, `weaviate`, `redis`) passed the [Volume Audit](#pre-existing-stateful-data-sources--volume-audit-strangler-fig-cutovers) (`postgres` bind-mounts directly to `/var/lib/postgresql/data` with zero anonymous volumes).
 * [ ] PostgreSQL roles and databases required by downstream catalog services (e.g., `tiddlywiki` for MultiWikiServer in addition to `authentik`) exist in PostgreSQL before starting those services.
+* [ ] **Role-Based Internal Subdomains & Split Front-Door (Optional Mode 3A):** Map non-HTTP TCP services (`pg.<domain>`, `redis.<domain>`, `otlp.<domain>`) to direct Pi-hole `A` records to eliminate single-label DNS quirks and decouple clients from physical hostnames. Keep Tier-0/archive HTTP domains behind NPM on `Olin Yacantli`; if deploying an in-cluster Kubernetes Gateway API + `cert-manager` (DNS-01) VIP for cluster workloads, confirm your private Tailnet subnet router advertises the LAN `/24` privately (never exposed to the public internet).
 
 ### Tier 4: TrueNAS SCALE Archive (`Olin Caxitl`)
+* [ ] Confirmed appliance kernel `hostname` matches UI Global Configuration and `/etc/hosts` (eliminates `sudo: unable to resolve host` warnings).
 * [ ] Ran `sudo ./platforms/truenas/bootstrap-datasets.sh` verifying the 3-tier `tank/` hierarchy (`persistent`, `reproducible`, `volatile`).
 * [ ] 64-bit Linux `op` binary exists and is executable at `/mnt/tank/persistent/homelab/bin/op`.
 * [ ] MinIO container has `restart: unless-stopped` and is healthy on port `9000`.
